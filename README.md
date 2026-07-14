@@ -74,6 +74,23 @@ python3 projects/subagent_observability/scripts/print_claude_hooks_snippet.py
 prints the `hooks` object to merge into the target `settings.json`. Nothing
 in this project writes to that file itself.
 
+The generated command uses `${CLAUDE_PROJECT_DIR}` (a Claude Code-provided
+env var, available in local, cloud/remote, and CI hook invocations) rather
+than an absolute path baked in at generation time, and a bare `python3`
+resolved via `PATH` rather than `sys.executable` — so the same snippet
+still works after a fresh clone, in a GitHub-hosted cloud sandbox, or in
+CI, not just on the machine it was generated on. The command also ends in
+`|| true`: if `CLAUDE_PROJECT_DIR` is unset or the path is wrong in some
+unforeseen environment, the hook command itself still exits 0 — a broken
+telemetry hook must never block a real tool call.
+
+Note that a *local* `settings.local.json` (the usual place to register this
+while trying it out) is itself machine-local and gitignored — it does not
+travel with the repo to a fresh clone or a cloud sandbox. To make the hook
+active *everywhere the repo is used*, put this `hooks` block in a
+project-level, git-committed `.claude/settings.json` instead (a separate,
+more consequential step since it then affects every clone).
+
 ### Advisory message on subagent spawn
 
 When the hook fires on `PreToolUse` for the `Agent` tool (i.e. right as a

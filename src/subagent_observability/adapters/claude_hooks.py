@@ -8,7 +8,6 @@ changes live agent behavior.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -42,17 +41,42 @@ def _src_dir() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def _project_relative_src_dir() -> str:
+    """Path to src/, relative to the repo root, in posix form.
+
+    Computed from this file's own location rather than hardcoded, but
+    expressed as a path *relative to the project root* so the generated
+    command is portable across machines, fresh clones, and cloud sandboxes
+    -- none of which share the absolute path of the machine that generated
+    the snippet.
+    """
+    src_dir = _src_dir()
+    # src_dir's parents: [0]=<project_id> dir, [1]=projects/, [2]=repo root
+    repo_root = src_dir.parents[2]
+    return src_dir.relative_to(repo_root).as_posix()
+
+
 def hook_command() -> list[str]:
-    return [sys.executable, "-m", "subagent_observability.hook_capture"]
+    # Bare "python3", resolved via PATH at hook-invocation time -- not
+    # sys.executable, which may be a venv or an interpreter path that only
+    # exists on the machine that generated this snippet. The runtime is
+    # stdlib-only, so any python3 on PATH works.
+    return ["python3", "-m", "subagent_observability.hook_capture"]
 
 
 def settings_json_snippet() -> dict[str, list[dict[str, Any]]]:
     """Return the `hooks` block value to merge into Claude Code settings.json.
 
-    The command is prefixed with PYTHONPATH so it resolves the package
-    without requiring the caller to already have it importable.
+    Uses ${CLAUDE_PROJECT_DIR} (a Claude Code-provided env var available in
+    local, cloud/remote, and CI hook invocations) instead of an absolute
+    path, so the same generated snippet works after a fresh clone or in a
+    different sandbox. `|| true` guarantees the command itself always exits
+    0 -- if CLAUDE_PROJECT_DIR is unset, python3 is missing, or the path is
+    wrong in some unforeseen environment, this observational hook must
+    still never block a real tool call.
     """
-    command = f'PYTHONPATH="{_src_dir()}" {" ".join(hook_command())}'
+    pythonpath = f"${{CLAUDE_PROJECT_DIR}}/{_project_relative_src_dir()}"
+    command = f'PYTHONPATH="{pythonpath}" {" ".join(hook_command())} || true'
     entry = {"matcher": "*", "hooks": [{"type": "command", "command": command}]}
     return {event: [entry] for event in HOOK_EVENTS}
 
