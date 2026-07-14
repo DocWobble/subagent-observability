@@ -1,0 +1,45 @@
+{
+  "project_id": "subagent_observability",
+  "name": "Subagent Observability Runtime",
+  "domain": "engineering_tooling",
+  "kind": "tool",
+  "owner_context": "personal",
+  "paper_trail": "light",
+  "tags": ["observability", "telemetry", "agents", "cli", "local-tool"],
+  "canonical_paddock": "projects/subagent_observability",
+  "ecc_registry_id": "subagent_observability",
+  "summary": "Phase 1 telemetry runtime for coding-agent subprocesses and Claude Code hook events: bounded SQLite event store, agentctl CLI, and a query API. Supervision, prompt-improvement, and intervention features (Phases 2-4) are explicitly deferred; see README.md.",
+  "runtime": {
+    "type": "cli_and_library",
+    "working_dir": ".",
+    "activate": ["projects/subagent_observability/scripts/agentctl"],
+    "dispel": ["none: agentctl is a stateless query CLI, nothing to stop"],
+    "health_url": null,
+    "health_command": ["python3", "-m", "pytest", "projects/subagent_observability/tests", "-q"],
+    "repair": [],
+    "update": [],
+    "logs": "local/runtime/subagent_observability/events.db (or $SUBAGENT_OBSERVABILITY_DB)"
+  },
+  "outputs": {
+    "human_facing": "agentctl CLI (list/status/tail/events) reading the bounded SQLite event store.",
+    "local_runtime": "local/runtime/subagent_observability/ (default: ~/.subagent_observability/events.db unless overridden)",
+    "deliverables": "N/A - developer tool, no customer-facing export"
+  },
+  "skills": {
+    "project_skill_notes": "none",
+    "codex_skill_candidates": []
+  },
+  "assumptions": [
+    "Local-only, single-host tool for now; no distributed/multi-host telemetry aggregation.",
+    "Claude Code hook registration (settings.json) is a manual, reviewed step; this project never edits a live settings.json itself.",
+    "The generic subprocess adapter is the fallback path for any agent CLI without a native hook (e.g. Codex-style tools); it captures only stdout/stderr and process lifecycle, not tool-level structure.",
+    "Phases 2-4 (supervision terminal, failure detection, prompt improvement, intervention) are not implemented yet; this delivery is Phase 1 only."
+  ],
+  "validation": {
+    "ecc_health_command": "python3.10 -m pytest projects/subagent_observability/tests -q",
+    "project_smoke_tests": [
+      "python3.10 -m pytest projects/subagent_observability/tests -q",
+      "projects/subagent_observability/scripts/agentctl list"
+    ]
+  }
+}
