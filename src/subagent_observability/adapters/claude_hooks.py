@@ -30,6 +30,7 @@ HOOK_EVENTS = [
     "PreToolUse",
     "PostToolUse",
     "Stop",
+    "SubagentStart",
     "SubagentStop",
     "Notification",
     "SessionEnd",

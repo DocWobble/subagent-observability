@@ -22,6 +22,18 @@ from subagent_observability.store import EventStore
 AGENT_TYPE = "claude_code"
 ADAPTER_TYPE = "claude_code_hook"
 
+# The Claude Code tool name used to spawn a subagent.
+SUBAGENT_SPAWN_TOOL_NAME = "Agent"
+
+ADVISORY_MESSAGE = (
+    "subagent-observability: this subagent's activity is being captured into a bounded "
+    "local event store as it runs. You may inspect bounded, point-in-time snapshots of it "
+    "via `agentctl list`, `agentctl status SESSION_ID`, and `agentctl tail SESSION_ID "
+    "--lines N` (projects/subagent_observability/scripts/agentctl) once it has produced "
+    "events. Directly accessing, attaching to, or live-streaming the subagent's process or "
+    "context through this channel is not permitted -- snapshot queries only."
+)
+
 # Claude Code hook_event_name -> our normalized event_type
 _EVENT_TYPE_MAP = {
     "SessionStart": "session_start",
@@ -30,6 +42,7 @@ _EVENT_TYPE_MAP = {
     "PostToolUse": "tool_result",
     "UserPromptSubmit": "progress",
     "Stop": "progress",
+    "SubagentStart": "progress",
     "SubagentStop": "progress",
     "Notification": "warning",
     "PreCompact": "progress",
@@ -97,19 +110,50 @@ def ingest_hook_event(store: EventStore, body: dict[str, Any]) -> Event:
     return event
 
 
+def advisory_for(body: dict[str, Any]) -> str | None:
+    """Return a brief inline advisory to inject on subagent spawn, or None.
+
+    Fires only for PreToolUse on the subagent-spawning tool ("on spawn").
+    The advisory is purely informational: it never changes the permission
+    decision, and it never claims access beyond bounded snapshot queries.
+    """
+    if body.get("hook_event_name") != "PreToolUse":
+        return None
+    if body.get("tool_name") != SUBAGENT_SPAWN_TOOL_NAME:
+        return None
+    return ADVISORY_MESSAGE
+
+
 def main(
     argv: list[str] | None = None,
     *,
     stdin: TextIO | None = None,
+    stdout: TextIO | None = None,
     db_path: str | Path | None = None,
 ) -> int:
     stdin = stdin or sys.stdin
+    stdout = stdout or sys.stdout
     try:
         raw = stdin.read()
         body = json.loads(raw)
         config = load_config()
         store = EventStore(db_path or config.db_path, retention=config.retention)
         ingest_hook_event(store, body)
+
+        advisory = advisory_for(body)
+        if advisory is not None:
+            print(
+                json.dumps(
+                    {
+                        "hookSpecificOutput": {
+                            "hookEventName": "PreToolUse",
+                            "permissionDecision": "allow",
+                            "additionalContext": advisory,
+                        }
+                    }
+                ),
+                file=stdout,
+            )
         return 0
     except Exception as exc:  # capture layer treats agent I/O as untrusted; never raise
         print(f"subagent_observability hook_capture failed: {exc}", file=sys.stderr)

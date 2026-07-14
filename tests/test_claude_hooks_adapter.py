@@ -8,6 +8,11 @@ from subagent_observability.adapters.claude_hooks import (
 )
 
 
+def test_hook_events_include_both_subagent_lifecycle_events():
+    assert "SubagentStart" in HOOK_EVENTS
+    assert "SubagentStop" in HOOK_EVENTS
+
+
 def test_hook_command_invokes_hook_capture_module():
     cmd = hook_command()
     assert cmd[-2:] == ["-m", "subagent_observability.hook_capture"]

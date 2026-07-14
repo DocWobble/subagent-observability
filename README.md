@@ -74,6 +74,20 @@ python3 projects/subagent_observability/scripts/print_claude_hooks_snippet.py
 prints the `hooks` object to merge into the target `settings.json`. Nothing
 in this project writes to that file itself.
 
+### Advisory message on subagent spawn
+
+When the hook fires on `PreToolUse` for the `Agent` tool (i.e. right as a
+subagent is about to be spawned), `hook_capture.py` additionally prints a
+`hookSpecificOutput.additionalContext` message — visible to the spawning
+agent in its transcript — stating that the subagent's activity is being
+captured into a bounded local store, giving the exact `agentctl` commands
+to query snapshots of it, and explicitly stating that direct access to, or
+live streaming of, the subagent's process/context is **not** permitted
+through this channel (`advisory_for` / `ADVISORY_MESSAGE` in
+`hook_capture.py`). It always sets `permissionDecision: "allow"` — this is
+purely informational and never blocks or alters the actual spawn. For every
+other tool and event it prints nothing (`tests/test_hook_capture_advisory.py`).
+
 ## Using the subprocess wrapper
 
 ```python
@@ -201,7 +215,7 @@ what a human reading `agentctl tail` can already see.
 
 ```
 python3.10 -m pytest tests/ -q
-# 95 passed
+# 105 passed
 ```
 
 **Changed/added files**: everything under `projects/subagent_observability/`

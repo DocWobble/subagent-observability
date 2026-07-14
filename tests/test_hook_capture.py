@@ -85,6 +85,13 @@ def test_ingest_missing_session_id_raises_value_error(store):
         ingest_hook_event(store, {"hook_event_name": "Stop"})
 
 
+def test_ingest_subagent_start_is_explicitly_mapped_not_a_fallback(store):
+    payload = {"session_id": "s1", "hook_event_name": "SubagentStart"}
+    event = ingest_hook_event(store, payload)
+    assert event.event_type == "progress"
+    assert event.metadata["hook_event_name"] == "SubagentStart"
+
+
 def test_ingest_unknown_hook_event_name_falls_back_to_progress(store):
     payload = {"session_id": "s1", "hook_event_name": "SomeFutureHookType", "foo": "bar"}
     event = ingest_hook_event(store, payload)
