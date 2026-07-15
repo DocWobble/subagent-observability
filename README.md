@@ -160,32 +160,31 @@ has discarded history, `status` and `tail` say so (`history_truncated`).
 
 ## Known limitations (say what wasn't run, not what should work)
 
-- **In this managed/hosted Claude Code environment, the settings.json
-  `hooks` key is not loaded at all** — confirmed by running a fresh
-  `claude -p` session with `--debug hooks` after registering the hook in
-  both this project's and the main checkout's `.claude/settings.local.json`:
-  the debug log shows `Registered 2 hooks from 8 plugins` (only
-  plugin-provided hooks — `superpowers`, `ralph-loop`, each with a
-  `hooks/hooks.json` manifest) and later `Hooks: Found 0 total hooks in
-  registry`. Unlike `permissions.allow`, which the same log explicitly
-  shows being read and applied from `localSettings`, there is no log line
-  anywhere for reading a `hooks` key from any `settings.json` or
-  `settings.local.json`. A live end-to-end test (spawning a real subagent
-  after registering the hook) confirmed zero events were captured. **This
-  means the provider-hook capture wrapper (`hook_capture.py`), while
-  implemented correctly per the documented Claude Code hooks JSON schema
-  (verified against current docs, and structurally identical to the
-  plugins' own `hooks.json`), cannot actually be activated in this specific
-  environment via `settings.json`/`settings.local.json`.** It only appears
-  to support hooks bundled inside an installed plugin's `hooks/hooks.json`
-  manifest — a different, heavier distribution mechanism (plugin
-  install/trust) than editing settings. Whether this is a deliberate
-  security restriction of the hosted/managed product or a version gap is
-  unconfirmed. **The subprocess wrapper (`ProcessWrapperAdapter`) is
-  unaffected by this and is verified working** (see Completion proof) —
-  it remains the reliable capture path in this environment. In a vanilla
-  local Claude Code CLI install where `settings.json` hooks are honored,
-  the hook path should work as documented; that has not been verified here.
+- **Correction to an earlier (wrong) finding in this section:** a first
+  attempt to verify the hook end-to-end concluded that this managed Claude
+  Code environment doesn't load the `settings.json` `hooks` key at all. That
+  was wrong, and the root cause was mundane: the *live session doing the
+  testing* automatically persists newly-approved permissions by rewriting
+  its own project's `.claude/settings.local.json` from its in-memory
+  permissions model, which doesn't preserve a `hooks` key added out-of-band
+  — so the hook got silently dropped from that file moments after being
+  added, before the test ran against it. A **separate, freshly-launched
+  `claude -p ... --debug hooks --debug-file ...` session**, rooted at a
+  checkout whose `settings.local.json` hadn't been touched by any live
+  session, proved the hook fires correctly end-to-end: `Hook PreToolUse:Agent
+  (PreToolUse) success`, `Hook approved tool use for Agent, bypassing
+  permission prompt`, and a full captured sequence (`session_start` →
+  `tool_call`/`tool_result` for the `Agent` spawn → `session_end`) readable
+  via `agentctl` immediately after. **Practical implication: don't register
+  or test this hook from inside the same live session whose settings file
+  you're editing** — its own permission-approval writes can clobber
+  unmanaged keys in that file. Register it, then verify from a separate
+  fresh session/process, as done here.
+- **Not yet verified in a normal, non-headless interactive session** —
+  every successful capture above came from `claude -p` (print/non-interactive
+  mode). That's a fair proxy for lifecycle-hook firing in general (the same
+  hook loading path), but hasn't been separately confirmed in a plain
+  interactive session.
 - **Fragmented output without a trailing newline** is only captured at
   process exit (readline() returns the final partial chunk on EOF); a
   partial line written mid-run and never completed will not appear until
