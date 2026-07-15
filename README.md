@@ -68,7 +68,7 @@ wrapper contract, neither of which is available locally.
 reviewed step for a human:
 
 ```bash
-python3 projects/subagent_observability/scripts/print_claude_hooks_snippet.py
+python3 scripts/print_claude_hooks_snippet.py
 ```
 
 prints the `hooks` object to merge into the target `settings.json`. Nothing
@@ -154,9 +154,9 @@ has discarded history, `status` and `tail` say so (`history_truncated`).
   var → `~/.subagent_observability/events.db`.
 - Point `SUBAGENT_OBSERVABILITY_CONFIG` at a JSON file to override any of
   the above; unset fields keep their defaults.
-- Within this repo, set `SUBAGENT_OBSERVABILITY_DB` to
-  `local/runtime/subagent_observability/events.db` to keep state under the
-  canonical runtime-state path (`AGENTS.md` §3.12).
+- Set `SUBAGENT_OBSERVABILITY_DB` explicitly if you want the store
+  somewhere other than the default (e.g. under a project's own
+  runtime-state directory).
 
 ## Known limitations (say what wasn't run, not what should work)
 
@@ -253,14 +253,14 @@ what a human reading `agentctl tail` can already see.
 
 ## Completion proof
 
-**Commands run** (from `projects/subagent_observability/`):
+**Commands run** (from the repo root):
 
 ```
 python3.10 -m pytest tests/ -q
 # 105 passed
 ```
 
-**Changed/added files**: everything under `projects/subagent_observability/`
+**Changed/added files**: everything under the repo root
 (new project paddock — `src/`, `tests/`, `scripts/`, `config/`,
 `manifest.json`, `requirements.txt`, `.gitignore`, this README).
 

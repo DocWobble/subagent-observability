@@ -6,16 +6,16 @@
   "owner_context": "personal",
   "paper_trail": "light",
   "tags": ["observability", "telemetry", "agents", "cli", "local-tool"],
-  "canonical_paddock": "projects/subagent_observability",
+  "canonical_paddock": ".",
   "ecc_registry_id": "subagent_observability",
   "summary": "Phase 1 telemetry runtime for coding-agent subprocesses and Claude Code hook events: bounded SQLite event store, agentctl CLI, and a query API. Supervision, prompt-improvement, and intervention features (Phases 2-4) are explicitly deferred; see README.md.",
   "runtime": {
     "type": "cli_and_library",
     "working_dir": ".",
-    "activate": ["projects/subagent_observability/scripts/agentctl"],
+    "activate": ["scripts/agentctl"],
     "dispel": ["none: agentctl is a stateless query CLI, nothing to stop"],
     "health_url": null,
-    "health_command": ["python3", "-m", "pytest", "projects/subagent_observability/tests", "-q"],
+    "health_command": ["python3", "-m", "pytest", "tests", "-q"],
     "repair": [],
     "update": [],
     "logs": "local/runtime/subagent_observability/events.db (or $SUBAGENT_OBSERVABILITY_DB)"
@@ -36,10 +36,10 @@
     "Phases 2-4 (supervision terminal, failure detection, prompt improvement, intervention) are not implemented yet; this delivery is Phase 1 only."
   ],
   "validation": {
-    "ecc_health_command": "python3.10 -m pytest projects/subagent_observability/tests -q",
+    "ecc_health_command": "python3.10 -m pytest tests -q",
     "project_smoke_tests": [
-      "python3.10 -m pytest projects/subagent_observability/tests -q",
-      "projects/subagent_observability/scripts/agentctl list"
+      "python3.10 -m pytest tests -q",
+      "scripts/agentctl list"
     ]
   }
 }
