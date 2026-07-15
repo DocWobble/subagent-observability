@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from subagent_observability.adapters.claude_hooks import (
@@ -89,13 +90,18 @@ def test_settings_json_snippet_covers_all_declared_hook_events():
 def test_settings_json_snippet_uses_project_relative_portable_path():
     # Must not bake in an absolute path from the generating machine -- that
     # breaks in a fresh clone, a GitHub-hosted cloud sandbox, or CI, where
-    # the repo root lives somewhere else entirely.
+    # the repo root lives somewhere else entirely. Must also not hardcode a
+    # specific nesting depth (e.g. "projects/<id>/src") -- that's only true
+    # inside this monorepo and breaks once the project is extracted into
+    # its own standalone repo, where src/ sits directly at the repo root.
     snippet = settings_json_snippet()
     command = snippet["PreToolUse"][0]["hooks"][0]["command"]
-    assert "${CLAUDE_PROJECT_DIR}" in command
     assert "/home/" not in command
-    assert command.count("${CLAUDE_PROJECT_DIR}") >= 1
-    assert "projects/subagent_observability/src" in command
+    match = re.search(r'PYTHONPATH="\$\{CLAUDE_PROJECT_DIR\}/([^"]+)"', command)
+    assert match is not None, command
+    relative_src_path = match.group(1)
+    assert not relative_src_path.startswith("/")
+    assert relative_src_path.endswith("src")
 
 
 def test_settings_json_snippet_command_never_blocks_the_agent_on_failure():
