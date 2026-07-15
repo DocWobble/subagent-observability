@@ -1,11 +1,61 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from subagent_observability.adapters.claude_hooks import (
     HOOK_EVENTS,
     adapter_metadata,
+    find_repo_root,
     hook_command,
     settings_json_snippet,
 )
+
+
+def test_find_repo_root_walks_up_to_directory_containing_git_dir(tmp_path):
+    repo_root = tmp_path / "myrepo"
+    src_dir = repo_root / "projects" / "foo" / "src"
+    src_dir.mkdir(parents=True)
+    (repo_root / ".git").mkdir()
+    assert find_repo_root(src_dir) == repo_root
+
+
+def test_find_repo_root_handles_worktree_git_file(tmp_path):
+    # In a git worktree, .git is a *file* (pointing at the main repo's
+    # admin dir), not a directory -- must still be detected.
+    repo_root = tmp_path / "worktree"
+    src_dir = repo_root / "projects" / "foo" / "src"
+    src_dir.mkdir(parents=True)
+    (repo_root / ".git").write_text("gitdir: /somewhere/else")
+    assert find_repo_root(src_dir) == repo_root
+
+
+def test_find_repo_root_when_src_sits_directly_at_repo_root(tmp_path):
+    # The layout after this project is extracted into its own repo:
+    # src/ is not nested under projects/<id>/, it IS the repo root's child.
+    repo_root = tmp_path / "standalone"
+    src_dir = repo_root / "src"
+    src_dir.mkdir(parents=True)
+    (repo_root / ".git").mkdir()
+    assert find_repo_root(src_dir) == repo_root
+
+
+def test_find_repo_root_stops_at_the_nearest_git_marker_not_a_further_one(tmp_path):
+    # An outer .git must not shadow a closer, more specific one.
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    (outer / ".git").mkdir()
+    inner_repo = outer / "inner"
+    src_dir = inner_repo / "src"
+    src_dir.mkdir(parents=True)
+    (inner_repo / ".git").mkdir()
+    assert find_repo_root(src_dir) == inner_repo
+
+
+def test_find_repo_root_returns_start_immediately_when_start_itself_has_git(tmp_path):
+    repo_root = tmp_path / "self_is_root"
+    repo_root.mkdir()
+    (repo_root / ".git").mkdir()
+    assert find_repo_root(repo_root) == repo_root
 
 
 def test_hook_events_include_both_subagent_lifecycle_events():

@@ -41,18 +41,38 @@ def _src_dir() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def find_repo_root(start: Path) -> Path:
+    """Walk up from `start` to the nearest directory containing `.git`.
+
+    `.git` may be a directory (a normal checkout) or a file (a worktree,
+    pointing at the main repo's admin dir) -- both count. Falls back to
+    `start` itself if no `.git` marker is found anywhere above it.
+
+    This makes path resolution independent of *how deep* this project is
+    nested under a repo root: `projects/<id>/src` inside a monorepo like
+    this one, or plain `src` once extracted into its own standalone repo.
+    """
+    current = start
+    while current != current.parent:
+        if (current / ".git").exists():
+            return current
+        current = current.parent
+    return start
+
+
 def _project_relative_src_dir() -> str:
     """Path to src/, relative to the repo root, in posix form.
 
-    Computed from this file's own location rather than hardcoded, but
-    expressed as a path *relative to the project root* so the generated
-    command is portable across machines, fresh clones, and cloud sandboxes
-    -- none of which share the absolute path of the machine that generated
-    the snippet.
+    Computed from this file's own location and the actual repo root
+    (detected via find_repo_root) rather than a hardcoded nesting depth,
+    so the generated command is portable across machines, fresh clones,
+    cloud sandboxes, and different repo layouts (monorepo subdirectory vs.
+    a standalone repo where src/ sits at the root) -- none of which share
+    the absolute path, or even the directory depth, of the machine that
+    generated the snippet.
     """
     src_dir = _src_dir()
-    # src_dir's parents: [0]=<project_id> dir, [1]=projects/, [2]=repo root
-    repo_root = src_dir.parents[2]
+    repo_root = find_repo_root(src_dir)
     return src_dir.relative_to(repo_root).as_posix()
 
 
