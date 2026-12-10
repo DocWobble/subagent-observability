@@ -1,4 +1,6 @@
-# Subagent Observability Runtime — Phase 1 (MVP)
+# Subagent Observability Runtime
+
+**Release status:** functional Phase 1 telemetry runtime (MVP). Python 3.10+; standard-library-only runtime. Capture events from Claude Code hooks or wrap a local coding-agent subprocess, then query the bounded SQLite event store with `agentctl`. No cloud service is required.
 
 A practical telemetry capture system for coding-agent subprocesses and
 Claude Code hook events: a normalized event stream, a bounded SQLite event
@@ -6,9 +8,9 @@ store, a query API, and a CLI (`agentctl`). This is Phase 1 only. Phases
 2-4 (supervision terminal, failure detection, prompt improvement,
 intervention) are **not implemented** — see [Deferred phases](#deferred-phases-2-4-not-implemented).
 
-## Why Phase 1 only
+## Release scope
 
-The build order in the spec this project was scoped against is mandatory:
+The implementation follows this dependency order:
 capture wrapper → event store → CLI → query API → verification, before any
 supervision/evaluation logic. This delivery stops at the end of that
 sequence on purpose. Building failure detection or prompt-improvement
@@ -158,7 +160,7 @@ has discarded history, `status` and `tail` say so (`history_truncated`).
   somewhere other than the default (e.g. under a project's own
   runtime-state directory).
 
-## Known limitations (say what wasn't run, not what should work)
+## Known limitations and validation coverage
 
 - **Correction to an earlier (wrong) finding in this section:** a first
   attempt to verify the hook end-to-end concluded that this managed Claude
